@@ -12,7 +12,7 @@ import { Portal } from '../portal/portal';
  *   key_locked     a refused PIN sign-in that started the email's lockout
  *   logout         a session's refresh cookie was cleared
  *   portal_denied  a verified login or refresh at a portal its account type
- *                  may not enter (a client at billing)
+ *                  may not enter (a client at kira)
  */
 export type AuthEventKind =
   | 'login_success'

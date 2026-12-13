@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
-import { BILLING_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN } from './test-keys';
 
 let app: INestApplication;
 
@@ -31,7 +31,7 @@ describe('login throttling', () => {
     const attempt = (i: number) =>
       request(app.getHttpServer())
         .post('/api/auth/pin')
-        .set('Origin', BILLING_ORIGIN)
+        .set('Origin', KIRA_ORIGIN)
         .send({ email: `nobody${i}@example.com`, pin: '000000' });
 
     for (let i = 0; i < 10; i += 1) {
@@ -50,7 +50,7 @@ describe('login throttling', () => {
     // The rest of the API is authenticated; only the unauthenticated login route
     // is worth a rate limit, and a global one would throttle normal use.
     for (let i = 0; i < 15; i += 1) {
-      await request(app.getHttpServer()).get('/api/me').set('Origin', BILLING_ORIGIN).expect(401);
+      await request(app.getHttpServer()).get('/api/me').set('Origin', KIRA_ORIGIN).expect(401);
     }
   });
 });

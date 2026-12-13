@@ -16,10 +16,10 @@ import { hashPassword } from './password';
 import { TOKEN_KEYS } from './token-keys';
 
 /**
- * What PortalGuard leaves behind on a request from the billing origin — the
+ * What PortalGuard leaves behind on a request from the kira origin — the
  * one portal both doors open, so the two can be compared side by side.
  */
-const REQ = { portal: 'billing', ip: '203.0.113.7', headers: { 'user-agent': 'vitest' } } as never;
+const REQ = { portal: 'kira', ip: '203.0.113.7', headers: { 'user-agent': 'vitest' } } as never;
 const USER_ID = 'a3f1c2d4-0000-4000-8000-000000000001';
 const PIN = '042719';
 const PASSWORD = 's3cret-password';
@@ -150,7 +150,7 @@ describe('PinLoginDto', () => {
   });
 
   /**
-   * FA-25. Omitting the email is no longer a validation failure: billing is
+   * FA-25. Omitting the email is no longer a validation failure: kira is
    * single-operator and does not ask for one. Whether its absence is ALLOWED is
    * a portal question, and this DTO cannot answer it — validation runs before
    * `Origin` has been resolved into a portal — so AuthService enforces it and

@@ -8,7 +8,7 @@ import { TOKEN_KEYS, TokenKeys } from './token-keys';
  * The public keys that verify this service's tokens (RFC 7517), at
  * /.well-known/jwks.json — outside the `api` prefix, where JWKS clients look.
  *
- * Fetched server-to-server by billing and studio, so it needs no Origin and no
+ * Fetched server-to-server by kira and studio, so it needs no Origin and no
  * token. Five minutes of caching: short enough that a key added for rotation is
  * visible well inside the verifiers' own ten-minute cache, long enough that a
  * burst of verifier restarts is not a burst here.

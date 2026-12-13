@@ -10,7 +10,7 @@ export class PinLoginDto {
    * Optional since FA-25, and the portal decides whether its absence is
    * allowed — which is a decision this DTO cannot make, because validation runs
    * before the controller and `Origin` has not been read into a portal yet.
-   * Studio requires it and AuthService refuses the request without it; billing
+   * Studio requires it and AuthService refuses the request without it; kira
    * is single-operator and does not ask for it at all.
    *
    * `ValidateIf`, deliberately, and not `IsOptional` — which skips null as well

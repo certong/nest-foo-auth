@@ -28,26 +28,26 @@ describe.skipIf(!HAS_DATABASE)('auth_event against Postgres', () => {
     it('keeps the first and ignores every repeat, through the service the app uses', async () => {
       const sid = randomUUID();
       for (let i = 0; i < 5; i += 1) {
-        await events.record([{ kind: 'portal_entry', portal: 'billing', sid, accountId: randomUUID() }]);
+        await events.record([{ kind: 'portal_entry', portal: 'kira', sid, accountId: randomUUID() }]);
       }
       expect(await entries(sid)).toHaveLength(1);
     });
 
     it('lets a second portal in once', async () => {
       const sid = randomUUID();
-      await events.record([{ kind: 'portal_entry', portal: 'billing', sid }]);
+      await events.record([{ kind: 'portal_entry', portal: 'kira', sid }]);
       await events.record([{ kind: 'portal_entry', portal: 'studio', sid }]);
       await events.record([{ kind: 'portal_entry', portal: 'studio', sid }]);
 
-      expect((await entries(sid)).map((e) => e.portal)).toEqual(['billing', 'studio']);
+      expect((await entries(sid)).map((e) => e.portal)).toEqual(['kira', 'studio']);
     });
 
     it('treats a repeat inside one batch the same as across batches', async () => {
       const sid = randomUUID();
       await events.record([
-        { kind: 'login_success', portal: 'billing', sid, method: 'password' },
-        { kind: 'portal_entry', portal: 'billing', sid },
-        { kind: 'portal_entry', portal: 'billing', sid },
+        { kind: 'login_success', portal: 'kira', sid, method: 'password' },
+        { kind: 'portal_entry', portal: 'kira', sid },
+        { kind: 'portal_entry', portal: 'kira', sid },
       ]);
       expect(await entries(sid)).toHaveLength(1);
       expect(await db.prisma.authEvent.count({ where: { sid } })).toBe(2);
@@ -55,10 +55,10 @@ describe.skipIf(!HAS_DATABASE)('auth_event against Postgres', () => {
 
     it('says nothing about other kinds: logouts and failures repeat freely', async () => {
       const sid = randomUUID();
-      await events.record([{ kind: 'logout', portal: 'billing', sid }]);
-      await events.record([{ kind: 'logout', portal: 'billing', sid }]);
+      await events.record([{ kind: 'logout', portal: 'kira', sid }]);
+      await events.record([{ kind: 'logout', portal: 'kira', sid }]);
       for (let i = 0; i < 3; i += 1) {
-        await events.record([{ kind: 'login_failed', portal: 'billing', method: 'password' }]);
+        await events.record([{ kind: 'login_failed', portal: 'kira', method: 'password' }]);
       }
       expect(await db.prisma.authEvent.count({ where: { kind: 'logout' } })).toBe(2);
       expect(await db.prisma.authEvent.count({ where: { kind: 'login_failed' } })).toBe(3);
@@ -76,16 +76,16 @@ describe.skipIf(!HAS_DATABASE)('auth_event against Postgres', () => {
   describe('the CHECK constraints', () => {
     // Straight to Prisma, not through the service, which would swallow the error.
     it.each([
-      [{ kind: 'nonsense', portal: 'billing' }],
+      [{ kind: 'nonsense', portal: 'kira' }],
       [{ kind: 'login_failed', portal: 'admin' }],
-      [{ kind: 'login_failed', portal: 'billing', method: 'sms' }],
+      [{ kind: 'login_failed', portal: 'kira', method: 'sms' }],
     ])('refuses %o', async (row) => {
       await expect(db.prisma.authEvent.create({ data: row })).rejects.toThrow();
     });
 
     it('stores IPv4, IPv6 and mapped addresses as inet', async () => {
       await events.record(
-        ['203.0.113.7', '2001:db8::1', '::ffff:203.0.113.7'].map((ip) => ({ kind: 'login_failed' as const, portal: 'billing' as const, ip })),
+        ['203.0.113.7', '2001:db8::1', '::ffff:203.0.113.7'].map((ip) => ({ kind: 'login_failed' as const, portal: 'kira' as const, ip })),
       );
       expect((await db.prisma.authEvent.findMany({ orderBy: { id: 'asc' } })).map((e) => e.ip)).toEqual([
         '203.0.113.7',
@@ -123,7 +123,7 @@ describe.skipIf(!HAS_DATABASE)('auth_event against Postgres', () => {
     });
 
     it('accepts portal_denied in the log', async () => {
-      await expect(db.prisma.authEvent.create({ data: { kind: 'portal_denied', portal: 'billing' } })).resolves.toBeDefined();
+      await expect(db.prisma.authEvent.create({ data: { kind: 'portal_denied', portal: 'kira' } })).resolves.toBeDefined();
     });
   });
 
@@ -133,8 +133,8 @@ describe.skipIf(!HAS_DATABASE)('auth_event against Postgres', () => {
       const recent = new Date();
       await db.prisma.authEvent.createMany({
         data: [
-          ...Array.from({ length: 23 }, () => ({ kind: 'login_failed', portal: 'billing', createdAt: old })),
-          ...Array.from({ length: 4 }, () => ({ kind: 'login_failed', portal: 'billing', createdAt: recent })),
+          ...Array.from({ length: 23 }, () => ({ kind: 'login_failed', portal: 'kira', createdAt: old })),
+          ...Array.from({ length: 4 }, () => ({ kind: 'login_failed', portal: 'kira', createdAt: recent })),
         ],
       });
 

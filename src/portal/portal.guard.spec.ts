@@ -4,7 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { ORIGIN_NOT_ALLOWED, PortalGuard } from './portal.guard';
 import { PortalOrigins } from './portal-origins';
 
-const ORIGINS = 'https://billing.example.com=billing,https://studio.example.com=studio';
+const ORIGINS = 'https://kira.example.com=kira,https://studio.example.com=studio';
 
 function contextWith(request: Record<string, unknown>): ExecutionContext {
   return {
@@ -21,7 +21,7 @@ function buildGuard(exempt = false): PortalGuard {
 
 describe('PortalGuard', () => {
   it.each([
-    ['https://billing.example.com', 'billing'],
+    ['https://kira.example.com', 'kira'],
     ['https://studio.example.com', 'studio'],
   ])('resolves %s to the %s portal', (origin, portal) => {
     const request: Record<string, unknown> = { headers: { origin } };
@@ -34,9 +34,9 @@ describe('PortalGuard', () => {
     ['no Origin header', { headers: {} }],
     ['an unknown origin', { headers: { origin: 'https://evil.example' } }],
     ['the opaque "null" origin', { headers: { origin: 'null' } }],
-    ['a prefix of an allowed origin', { headers: { origin: 'https://billing.example.com.evil.example' } }],
-    ['an allowed host on the wrong scheme', { headers: { origin: 'http://billing.example.com' } }],
-    ['an allowed origin with a trailing slash', { headers: { origin: 'https://billing.example.com/' } }],
+    ['a prefix of an allowed origin', { headers: { origin: 'https://kira.example.com.evil.example' } }],
+    ['an allowed host on the wrong scheme', { headers: { origin: 'http://kira.example.com' } }],
+    ['an allowed origin with a trailing slash', { headers: { origin: 'https://kira.example.com/' } }],
   ])('refuses %s with 403', (_label, request) => {
     const guard = buildGuard();
     expect(() => guard.canActivate(contextWith(request))).toThrow(ForbiddenException);
@@ -46,8 +46,8 @@ describe('PortalGuard', () => {
   it('never reads a portal from the body or query', () => {
     const request: Record<string, unknown> = {
       headers: {},
-      body: { portal: 'billing' },
-      query: { portal: 'billing' },
+      body: { portal: 'kira' },
+      query: { portal: 'kira' },
     };
     expect(() => buildGuard().canActivate(contextWith(request))).toThrow(ForbiddenException);
   });
@@ -66,6 +66,6 @@ describe('PortalOrigins', () => {
 
   it('lists the origins for CORS', () => {
     const origins = new PortalOrigins(new ConfigService({ AUTH_PORTAL_ORIGINS: ORIGINS }));
-    expect(origins.origins()).toEqual(['https://billing.example.com', 'https://studio.example.com']);
+    expect(origins.origins()).toEqual(['https://kira.example.com', 'https://studio.example.com']);
   });
 });

@@ -1,6 +1,6 @@
 import { DEFAULT_CORS_MAX_AGE_SECONDS, corsOptions } from './cors';
 
-const ORIGINS = ['https://billing.example.com', 'https://studio.example.com'];
+const ORIGINS = ['https://kira.example.com', 'https://studio.example.com'];
 
 describe('corsOptions', () => {
   describe('the origin allowlist', () => {

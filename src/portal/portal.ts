@@ -1,9 +1,9 @@
 /**
  * The portals this service signs people in to. Each is both a value of `aud`
- * on an access token and a value of auth_event.portal (whose CHECK constraint
- * lists the same two — change both together).
+ * on an access token and a value of auth_event.portal (whose CHECK
+ * constraint allows these and the retired 'billing' — change both together).
  */
-export const PORTALS = ['billing', 'studio'] as const;
+export const PORTALS = ['kira', 'studio'] as const;
 export type Portal = (typeof PORTALS)[number];
 
 export function isPortal(value: unknown): value is Portal {
@@ -13,7 +13,7 @@ export function isPortal(value: unknown): value is Portal {
 /**
  * Parses AUTH_PORTAL_ORIGINS, e.g.
  *
- *   https://billing.example.com=billing,https://studio.example.com=studio
+ *   https://kira.example.com=kira,https://studio.example.com=studio
  *
  * into origin -> portal. The same map is the CORS allowlist, so this is the one
  * place a deployment says which browser origins may talk to it at all.
