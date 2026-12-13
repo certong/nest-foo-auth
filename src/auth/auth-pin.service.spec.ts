@@ -18,7 +18,7 @@ vi.mock('@node-rs/argon2', async (importOriginal) => {
 });
 
 const STUDIO: RequestMeta = { portal: 'studio', ip: '203.0.113.7', userAgent: 'vitest' };
-const BILLING: RequestMeta = { ...STUDIO, portal: 'billing' };
+const KIRA: RequestMeta = { ...STUDIO, portal: 'kira' };
 const USER_ID = 'a3f1c2d4-0000-4000-8000-000000000001';
 const EMAIL = 'admin@example.com';
 const PIN = '042719';
@@ -93,9 +93,9 @@ describe('AuthService.validatePin — the happy path', () => {
     await expect(service.validatePin(EMAIL, PIN, STUDIO)).resolves.toMatchObject({ accountType: 'client', clientId: 42 });
   });
 
-  it('lets staff into billing too', async () => {
+  it('lets staff into kira too', async () => {
     const { service } = await buildService();
-    await expect(service.validatePin(EMAIL, PIN, BILLING)).resolves.toMatchObject({ id: USER_ID });
+    await expect(service.validatePin(EMAIL, PIN, KIRA)).resolves.toMatchObject({ id: USER_ID });
   });
 
   it('gives back the failures on success, so the next slip has a full budget', async () => {
@@ -182,26 +182,26 @@ describe('AuthService.validatePin — the lockout', () => {
     await expect(service.validatePin(EMAIL, PIN, STUDIO)).resolves.toMatchObject({ id: USER_ID });
   });
 
-  // Until password sign-in was retired, a password at billing cleared this
+  // Until password sign-in was retired, a password at kira cleared this
   // lockout — proving the password was not the guessing the lockout exists to
   // stop. With the password gone there is no such proof left to offer, and
   // waiting out the fifteen minutes is the only way back in. That is a
   // deliberate narrowing, not an oversight: there is no override left for an
-  // operator who locks themselves out of billing.
+  // operator who locks themselves out of kira.
 });
 
 describe('AuthService.validatePin — portals', () => {
-  it('refuses a client at billing with 403, after the PIN is verified', async () => {
+  it('refuses a client at kira with 403, after the PIN is verified', async () => {
     const { service } = await buildService({ accountType: 'client', clientId: 42 });
-    const refused = await failureOf(service.validatePin(EMAIL, PIN, BILLING));
+    const refused = await failureOf(service.validatePin(EMAIL, PIN, KIRA));
 
     expect(refused.status).toBe(403);
     expect(refused.body).toMatchObject({ message: PORTAL_DENIED });
   });
 
-  it('answers a client’s wrong PIN at billing with the ordinary 401', async () => {
+  it('answers a client’s wrong PIN at kira with the ordinary 401', async () => {
     // The portal check comes after the PIN, so it cannot say "this is a client".
     const { service } = await buildService({ accountType: 'client', clientId: 42 });
-    expect((await failureOf(service.validatePin(EMAIL, '000000', BILLING))).status).toBe(401);
+    expect((await failureOf(service.validatePin(EMAIL, '000000', KIRA))).status).toBe(401);
   });
 });

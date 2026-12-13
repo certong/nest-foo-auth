@@ -5,7 +5,7 @@ import { REFRESH_COOKIE_NAME } from '../src/auth/session-cookie';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import { CLIENT_EMAIL, CLIENT_USER_ID, EMAIL, PASSWORD, PIN, USER_ID, fakePrisma } from './fake-prisma';
-import { BILLING_ORIGIN, STUDIO_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN, STUDIO_ORIGIN } from './test-keys';
 
 /**
  * POST /api/auth/pin over HTTP (FA-24): email + six-digit PIN, the only way
@@ -90,10 +90,10 @@ describe('POST /api/auth/pin', () => {
     expect(locked.body.retryAfter).toBe(900);
   });
 
-  it('refuses a client at billing with 403 and portal_denied', async () => {
-    const res = await pinLogin(CLIENT_EMAIL, PIN, BILLING_ORIGIN).expect(403);
+  it('refuses a client at kira with 403 and portal_denied', async () => {
+    const res = await pinLogin(CLIENT_EMAIL, PIN, KIRA_ORIGIN).expect(403);
     expect(res.body.message).toBe('This account cannot sign in to this portal');
-    expect(fake.events.at(-1)).toMatchObject({ kind: 'portal_denied', method: 'pin', portal: 'billing' });
+    expect(fake.events.at(-1)).toMatchObject({ kind: 'portal_denied', method: 'pin', portal: 'kira' });
   });
 
   it('rejects a malformed body with 400, before any lookup', async () => {
@@ -118,14 +118,14 @@ describe('POST /api/auth/pin', () => {
 });
 
 /**
- * Studio refused a password from FA-24. Billing refuses one too now that a PIN
+ * Studio refused a password from FA-24. Kira refuses one too now that a PIN
  * alone signs its operator in, so the route is closed at every portal — which
  * makes this the whole of what /auth/login does.
  */
 describe('password sign-in is retired', () => {
   it.each([
     ['studio', STUDIO_ORIGIN],
-    ['billing', BILLING_ORIGIN],
+    ['kira', KIRA_ORIGIN],
   ])('refuses a password at %s with 403, before any lookup', async (_portal, origin) => {
     fake.findUnique.mockClear();
     const res = await request(app.getHttpServer())
@@ -140,10 +140,10 @@ describe('password sign-in is retired', () => {
     expect(fake.events).toEqual([]);
   });
 
-  it('still lets a staff session begun at billing refresh into studio', async () => {
+  it('still lets a staff session begun at kira refresh into studio', async () => {
     const login = await request(app.getHttpServer())
       .post('/api/auth/pin')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .send({ email: EMAIL, pin: PIN })
       .expect(200);
     await request(app.getHttpServer())
@@ -157,22 +157,22 @@ describe('password sign-in is retired', () => {
 
 describe('POST /api/auth/key', () => {
   it('is gone', async () => {
-    await request(app.getHttpServer()).post('/api/auth/key').set('Origin', BILLING_ORIGIN).send({ key: PIN }).expect(404);
+    await request(app.getHttpServer()).post('/api/auth/key').set('Origin', KIRA_ORIGIN).send({ key: PIN }).expect(404);
   });
 });
 
 /**
- * FA-25: billing signs in with a PIN and nothing else.
+ * FA-25: kira signs in with a PIN and nothing else.
  *
  * Over HTTP, because the rule spans three layers that unit tests see
  * separately — PortalGuard turning an Origin into a portal, the DTO letting the
  * field be absent, and AuthService deciding whether that absence is allowed.
  */
-describe('POST /api/auth/pin — no email, from billing', () => {
-  const pinOnly = (pin: string, origin = BILLING_ORIGIN) =>
+describe('POST /api/auth/pin — no email, from kira', () => {
+  const pinOnly = (pin: string, origin = KIRA_ORIGIN) =>
     request(app.getHttpServer()).post('/api/auth/pin').set('Origin', origin).send({ pin });
 
-  it('signs the operator in and issues a billing token with the cookie', async () => {
+  it('signs the operator in and issues a kira token with the cookie', async () => {
     const res = await pinOnly(PIN).expect(200);
 
     expect(res.body).toEqual({
@@ -180,14 +180,14 @@ describe('POST /api/auth/pin — no email, from billing', () => {
       user: { id: USER_ID, email: EMAIL, accountType: 'staff' },
     });
     const payload = JSON.parse(Buffer.from(res.body.accessToken.split('.')[1], 'base64url').toString());
-    expect(payload.aud).toBe('billing');
+    expect(payload.aud).toBe('kira');
     expect(cookieOf(res)).not.toBe('');
   });
 
   /** The same door, so the same answer: a body with the email and one without
    * must be indistinguishable once signed in. */
   it('returns what the email-bearing request returns', async () => {
-    const withEmail = await pinLogin(EMAIL, PIN, BILLING_ORIGIN).expect(200);
+    const withEmail = await pinLogin(EMAIL, PIN, KIRA_ORIGIN).expect(200);
     const without = await pinOnly(PIN).expect(200);
 
     expect(without.body.user).toEqual(withEmail.body.user);
@@ -213,7 +213,7 @@ describe('POST /api/auth/pin — no email, from billing', () => {
   it('rejects a blank email rather than treating it as absent', async () => {
     await request(app.getHttpServer())
       .post('/api/auth/pin')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .send({ email: '', pin: PIN })
       .expect(400);
   });
@@ -235,7 +235,7 @@ describe('POST /api/auth/pin — no email, from billing', () => {
     await pinOnly(PIN).expect(401);
   });
 
-  /** A client account with a PIN is not an operator: billing is staff-only, so
+  /** A client account with a PIN is not an operator: kira is staff-only, so
    * it must not make the resolution ambiguous. The fixture ships one. */
   it('is not confused by the client account that also holds a PIN', async () => {
     await pinOnly(PIN).expect(200);

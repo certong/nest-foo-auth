@@ -18,7 +18,7 @@ const USER_ID = 'a3f1c2d4-0000-4000-8000-000000000001';
 const EMAIL = 'admin@example.com';
 const PASSWORD = 's3cret-password';
 const PIN = '042719';
-const META: RequestMeta = { portal: 'billing', ip: '203.0.113.7', userAgent: 'vitest' };
+const META: RequestMeta = { portal: 'kira', ip: '203.0.113.7', userAgent: 'vitest' };
 const STUDIO: RequestMeta = { ...META, portal: 'studio' };
 
 async function build(options: { recorder?: 'ok' | 'throws'; holder?: Record<string, unknown> } = {}) {
@@ -120,7 +120,7 @@ describe('PIN sign-in', () => {
     await failureOf(service.validatePin(EMAIL, '000000', META));
 
     expect(allEvents(recorded)).toEqual([
-      { kind: 'key_failed', method: 'pin', accountId: USER_ID, portal: 'billing', ip: '203.0.113.7', userAgent: 'vitest' },
+      { kind: 'key_failed', method: 'pin', accountId: USER_ID, portal: 'kira', ip: '203.0.113.7', userAgent: 'vitest' },
     ]);
   });
 
@@ -129,7 +129,7 @@ describe('PIN sign-in', () => {
     await failureOf(service.validatePin('nobody@example.com', PIN, META));
 
     expect(allEvents(recorded)).toEqual([
-      { kind: 'key_failed', method: 'pin', accountId: null, portal: 'billing', ip: '203.0.113.7', userAgent: 'vitest' },
+      { kind: 'key_failed', method: 'pin', accountId: null, portal: 'kira', ip: '203.0.113.7', userAgent: 'vitest' },
     ]);
   });
 
@@ -199,13 +199,13 @@ describe('PIN sign-in and account types', () => {
     expect(allEvents(recorded).map((e) => e.kind)).toEqual(['key_failed']);
   });
 
-  it('refuses a client at billing with portal_denied, after the PIN is verified', async () => {
+  it('refuses a client at kira with portal_denied, after the PIN is verified', async () => {
     const { service, recorded } = await build({ holder: { accountType: 'client', clientId: 42 } });
     const refused = await failureOf(service.validatePin(EMAIL, PIN, META));
 
     expect(refused.status).toBe(403);
     expect(allEvents(recorded)).toEqual([
-      expect.objectContaining({ kind: 'portal_denied', method: 'pin', accountId: USER_ID, portal: 'billing' }),
+      expect.objectContaining({ kind: 'portal_denied', method: 'pin', accountId: USER_ID, portal: 'kira' }),
     ]);
   });
 });

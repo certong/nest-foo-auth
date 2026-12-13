@@ -9,7 +9,7 @@ import { PinLockout } from './pin-lockout';
 import { verifyToken } from './session-token';
 import { TOKEN_KEYS } from './token-keys';
 
-const META: RequestMeta = { portal: 'billing', ip: '203.0.113.7', userAgent: 'vitest' };
+const META: RequestMeta = { portal: 'kira', ip: '203.0.113.7', userAgent: 'vitest' };
 const SID = '6b1f0a52-3c1e-4d8e-9a57-1f2e3d4c5b6a';
 const STAFF = { accountType: 'staff' as const, clientId: null, disabledAt: null };
 const USER_ID = 'a3f1c2d4-0000-4000-8000-000000000001';
@@ -33,7 +33,7 @@ async function buildService(row: unknown) {
 
 /**
  * AuthService.validateCredentials is gone: password sign-in is retired at both
- * portals (studio since FA-24, billing once a PIN alone was enough there), so
+ * portals (studio since FA-24, kira once a PIN alone was enough there), so
  * there is no password path left to test. The facts these cases pinned down —
  * an unknown email rejected identically to a wrong credential, the Argon2 time
  * spent either way, the lookup keyed on the address given — are asserted for
@@ -48,7 +48,7 @@ describe('AuthService token minting', () => {
     const token = await service.createAccessToken(CLAIMS, 'studio');
 
     await expect(verifyToken(token, await testKeys(), 'access', 'studio')).resolves.toEqual(CLAIMS);
-    await expect(verifyToken(token, await testKeys(), 'access', 'billing')).resolves.toBeNull();
+    await expect(verifyToken(token, await testKeys(), 'access', 'kira')).resolves.toBeNull();
   });
 
   it('mints a refresh token that cannot be used as an access token', async () => {
@@ -56,7 +56,7 @@ describe('AuthService token minting', () => {
     const token = await service.createRefreshToken(CLAIMS);
 
     await expect(verifyToken(token, await testKeys(), 'refresh')).resolves.toEqual(CLAIMS);
-    await expect(verifyToken(token, await testKeys(), 'access', 'billing')).resolves.toBeNull();
+    await expect(verifyToken(token, await testKeys(), 'access', 'kira')).resolves.toBeNull();
   });
 });
 
@@ -81,7 +81,7 @@ describe('AuthService.refresh', () => {
     // the short-lived credential could buy itself an unlimited extension.
     const { service } = await buildService(null);
 
-    await expect(service.refresh(await service.createAccessToken(CLAIMS, 'billing'), META)).rejects.toThrow(
+    await expect(service.refresh(await service.createAccessToken(CLAIMS, 'kira'), META)).rejects.toThrow(
       UnauthorizedException,
     );
   });

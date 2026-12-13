@@ -58,9 +58,9 @@ function linesFor(appEnv: string, request: RequestShape, statusCode = 200): stri
 
 describe('HttpLogMiddleware — when it speaks', () => {
   it('logs method, path, status, duration, portal and user at APP_ENV=local', () => {
-    const [line] = linesFor('local', { url: '/api/me', userId: '7c134fee-0112-42b2', portal: 'billing' });
+    const [line] = linesFor('local', { url: '/api/me', userId: '7c134fee-0112-42b2', portal: 'kira' });
 
-    expect(line).toMatch(/^GET \/api\/me 200 \d+ms portal=billing user=7c134fee$/);
+    expect(line).toMatch(/^GET \/api\/me 200 \d+ms portal=kira user=7c134fee$/);
   });
 
   it.each(['dev', 'uat', 'production', 'localhost', 'unset', ''])('logs nothing at APP_ENV=%s', (appEnv) => {
