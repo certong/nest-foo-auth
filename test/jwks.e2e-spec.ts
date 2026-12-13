@@ -6,7 +6,7 @@ import { generateSigningJwk } from '../src/auth/token-keys';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import { EMAIL, PIN, fakePrisma } from './fake-prisma';
-import { BILLING_ORIGIN, TEST_ISSUER, testKeyMaterial } from './test-keys';
+import { KIRA_ORIGIN, TEST_ISSUER, testKeyMaterial } from './test-keys';
 
 let app: INestApplication;
 let oldKid: string;
@@ -59,14 +59,14 @@ describe('GET /.well-known/jwks.json', () => {
     const jwks = (await request(app.getHttpServer()).get('/.well-known/jwks.json')).body;
     const login = await request(app.getHttpServer())
       .post('/api/auth/pin')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .send({ email: EMAIL, pin: PIN })
       .expect(200);
 
     const { payload, protectedHeader } = await jwtVerify(login.body.accessToken, createLocalJWKSet(jwks), {
       algorithms: ['ES256'],
       issuer: TEST_ISSUER,
-      audience: 'billing',
+      audience: 'kira',
     });
     expect(protectedHeader.kid).toBe(jwks.keys[0].kid);
     expect(payload.typ).toBe('access');

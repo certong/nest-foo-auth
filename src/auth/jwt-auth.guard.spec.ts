@@ -30,12 +30,12 @@ function buildGuard(isPublic = false): JwtAuthGuard {
   return new JwtAuthGuard(reflector, KEYS);
 }
 
-/** A request PortalGuard has already assigned to billing. */
-const bearer = (token: string, portal = 'billing') => ({ portal, headers: { authorization: `Bearer ${token}` } });
+/** A request PortalGuard has already assigned to kira. */
+const bearer = (token: string, portal = 'kira') => ({ portal, headers: { authorization: `Bearer ${token}` } });
 
 describe('JwtAuthGuard', () => {
   it('admits a valid bearer token and populates request.user without the sid', async () => {
-    const request: Record<string, unknown> = bearer(await signAccessToken(CLAIMS, 'billing', KEYS));
+    const request: Record<string, unknown> = bearer(await signAccessToken(CLAIMS, 'kira', KEYS));
 
     await expect(buildGuard().canActivate(contextWith(request))).resolves.toBe(true);
     expect(request.user).toEqual({ id: USER_ID, email: 'admin@example.com', accountType: 'staff' });
@@ -47,11 +47,11 @@ describe('JwtAuthGuard', () => {
 });
 
 describe('JwtAuthGuard rejects, indistinguishably', () => {
-  const header = (authorization: string) => ({ portal: 'billing', headers: { authorization } });
+  const header = (authorization: string) => ({ portal: 'kira', headers: { authorization } });
 
   it.each([
-    ['no headers at all', { portal: 'billing' }],
-    ['no Authorization header', { portal: 'billing', headers: {} }],
+    ['no headers at all', { portal: 'kira' }],
+    ['no Authorization header', { portal: 'kira', headers: {} }],
     ['an empty Authorization header', header('')],
     ['a bearer with no token', header('Bearer ')],
     ['a non-bearer scheme', header('Basic abc123')],
@@ -61,25 +61,25 @@ describe('JwtAuthGuard rejects, indistinguishably', () => {
   });
 
   it('rejects a valid token sent without the Bearer scheme', async () => {
-    const token = await signAccessToken(CLAIMS, 'billing', KEYS);
+    const token = await signAccessToken(CLAIMS, 'kira', KEYS);
     await expect(buildGuard().canActivate(contextWith(header(token)))).rejects.toThrow(UnauthorizedException);
   });
 
   it('rejects a token signed with another key', async () => {
-    const foreign = await signAccessToken(CLAIMS, 'billing', OTHER_KEYS);
+    const foreign = await signAccessToken(CLAIMS, 'kira', OTHER_KEYS);
     await expect(buildGuard().canActivate(contextWith(bearer(foreign)))).rejects.toThrow(UnauthorizedException);
   });
 
-  it('rejects another portal’s token: a studio token on a billing request', async () => {
+  it('rejects another portal’s token: a studio token on a kira request', async () => {
     const studio = await signAccessToken(CLAIMS, 'studio', KEYS);
-    await expect(buildGuard().canActivate(contextWith(bearer(studio, 'billing')))).rejects.toThrow(
+    await expect(buildGuard().canActivate(contextWith(bearer(studio, 'kira')))).rejects.toThrow(
       UnauthorizedException,
     );
     await expect(buildGuard().canActivate(contextWith(bearer(studio, 'studio')))).resolves.toBe(true);
   });
 
   it('rejects a request with no portal, even with a good token', async () => {
-    const token = await signAccessToken(CLAIMS, 'billing', KEYS);
+    const token = await signAccessToken(CLAIMS, 'kira', KEYS);
     await expect(
       buildGuard().canActivate(contextWith({ headers: { authorization: `Bearer ${token}` } })),
     ).rejects.toThrow(UnauthorizedException);
@@ -88,7 +88,7 @@ describe('JwtAuthGuard rejects, indistinguishably', () => {
   it('says nothing about why, in any of them', async () => {
     const studio = await signAccessToken(CLAIMS, 'studio', KEYS);
     const errors = await Promise.all(
-      [{ portal: 'billing' }, bearer('not.a.token'), bearer(studio)].map((req) =>
+      [{ portal: 'kira' }, bearer('not.a.token'), bearer(studio)].map((req) =>
         buildGuard()
           .canActivate(contextWith(req))
           .catch((e: UnauthorizedException) => e.message),
@@ -106,13 +106,13 @@ describe('JwtAuthGuard credential paths', () => {
 
   it('ignores a cookie entirely, so the refresh token is never ambient authority', async () => {
     const refresh = await signRefreshToken(CLAIMS, KEYS);
-    const access = await signAccessToken(CLAIMS, 'billing', KEYS);
+    const access = await signAccessToken(CLAIMS, 'kira', KEYS);
 
     await expect(
-      buildGuard().canActivate(contextWith({ portal: 'billing', cookies: { [REFRESH_COOKIE_NAME]: refresh } })),
+      buildGuard().canActivate(contextWith({ portal: 'kira', cookies: { [REFRESH_COOKIE_NAME]: refresh } })),
     ).rejects.toThrow(UnauthorizedException);
     await expect(
-      buildGuard().canActivate(contextWith({ portal: 'billing', cookies: { session: access } })),
+      buildGuard().canActivate(contextWith({ portal: 'kira', cookies: { session: access } })),
     ).rejects.toThrow(UnauthorizedException);
   });
 });

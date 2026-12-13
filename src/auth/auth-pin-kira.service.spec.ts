@@ -9,9 +9,9 @@ import { PIN_LOCKED, PIN_MAX_ATTEMPTS, PinLockout } from './pin-lockout';
 import { TOKEN_KEYS } from './token-keys';
 
 /**
- * FA-25: billing signs in with a PIN and nothing else.
+ * FA-25: kira signs in with a PIN and nothing else.
  *
- * Billing is staff-only and single-operator, so a PIN there can only belong to
+ * Kira is staff-only and single-operator, so a PIN there can only belong to
  * one account and the portal does not ask its operator to type an address
  * first. Studio is not single-operator and must still send an email.
  *
@@ -19,8 +19,8 @@ import { TOKEN_KEYS } from './token-keys';
  * repeated here; what these pin down is the resolution, and that nothing about
  * it weakens the lockout.
  */
-const BILLING: RequestMeta = { portal: 'billing', ip: '203.0.113.7', userAgent: 'vitest' };
-const STUDIO: RequestMeta = { ...BILLING, portal: 'studio' };
+const KIRA: RequestMeta = { portal: 'kira', ip: '203.0.113.7', userAgent: 'vitest' };
+const STUDIO: RequestMeta = { ...KIRA, portal: 'studio' };
 
 const OPERATOR_ID = 'a3f1c2d4-0000-4000-8000-000000000001';
 const OPERATOR = 'owner@example.com';
@@ -103,11 +103,11 @@ async function failureOf(run: Promise<unknown>): Promise<{ status: number; body:
   throw new Error('expected a rejection, got a resolution');
 }
 
-describe('validatePin — billing, with no email', () => {
+describe('validatePin — kira, with no email', () => {
   it('signs the one operator in from the PIN alone', async () => {
     const { service } = await buildService([await operator()]);
 
-    await expect(service.validatePin(undefined, PIN, BILLING)).resolves.toEqual({
+    await expect(service.validatePin(undefined, PIN, KIRA)).resolves.toEqual({
       id: OPERATOR_ID,
       email: OPERATOR,
       sid: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -121,7 +121,7 @@ describe('validatePin — billing, with no email', () => {
   it('resolves the operator by filter — staff, enabled, holding a PIN', async () => {
     const { service, findMany } = await buildService([await operator()]);
 
-    await service.validatePin(undefined, PIN, BILLING);
+    await service.validatePin(undefined, PIN, KIRA);
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -134,8 +134,8 @@ describe('validatePin — billing, with no email', () => {
   it('is the same session a typed email would have produced', async () => {
     const { service } = await buildService([await operator()]);
 
-    const withEmail = await service.validatePin(OPERATOR, PIN, BILLING);
-    const without = await service.validatePin(undefined, PIN, BILLING);
+    const withEmail = await service.validatePin(OPERATOR, PIN, KIRA);
+    const without = await service.validatePin(undefined, PIN, KIRA);
 
     expect({ ...without, sid: null }).toEqual({ ...withEmail, sid: null });
   });
@@ -143,14 +143,14 @@ describe('validatePin — billing, with no email', () => {
   it('rejects a wrong PIN with the usual body', async () => {
     const { service } = await buildService([await operator()]);
 
-    const { status, body } = await failureOf(service.validatePin(undefined, '999999', BILLING));
+    const { status, body } = await failureOf(service.validatePin(undefined, '999999', KIRA));
 
     expect(status).toBe(401);
     expect(body).toMatchObject({ message: PIN_REJECTED, attemptsRemaining: PIN_MAX_ATTEMPTS - 1 });
   });
 });
 
-describe('validatePin — billing, when no single operator can be resolved', () => {
+describe('validatePin — kira, when no single operator can be resolved', () => {
   /** The case that says the single-operator assumption has stopped holding.
    * Refused rather than resolved: picking one of two humans is not something a
    * sign-in gets to guess at. */
@@ -160,7 +160,7 @@ describe('validatePin — billing, when no single operator can be resolved', () 
       await operator({ id: 'a3f1c2d4-0000-4000-8000-000000000002', email: 'second@example.com' }),
     ]);
 
-    const { status, body } = await failureOf(service.validatePin(undefined, PIN, BILLING));
+    const { status, body } = await failureOf(service.validatePin(undefined, PIN, KIRA));
 
     expect(status).toBe(401);
     expect(body).toMatchObject({ message: PIN_REJECTED });
@@ -169,7 +169,7 @@ describe('validatePin — billing, when no single operator can be resolved', () 
   it('refuses when nobody holds a PIN', async () => {
     const { service } = await buildService([await operator({ pinHash: '' })]);
 
-    const { status } = await failureOf(service.validatePin(undefined, PIN, BILLING));
+    const { status } = await failureOf(service.validatePin(undefined, PIN, KIRA));
 
     expect(status).toBe(401);
   });
@@ -180,7 +180,7 @@ describe('validatePin — billing, when no single operator can be resolved', () 
   it('refuses when the only operator is disabled', async () => {
     const { service } = await buildService([await operator({ disabledAt: new Date('2026-01-01') })]);
 
-    const { status, body } = await failureOf(service.validatePin(undefined, PIN, BILLING));
+    const { status, body } = await failureOf(service.validatePin(undefined, PIN, KIRA));
 
     expect(status).toBe(401);
     expect(body).toMatchObject({ message: PIN_REJECTED });
@@ -192,13 +192,13 @@ describe('validatePin — billing, when no single operator can be resolved', () 
   it('answers in the same shape a wrong PIN does', async () => {
     const { service } = await buildService([]);
 
-    const { body } = await failureOf(service.validatePin(undefined, PIN, BILLING));
+    const { body } = await failureOf(service.validatePin(undefined, PIN, KIRA));
 
     expect(body).toHaveProperty('attemptsRemaining', PIN_MAX_ATTEMPTS - 1);
   });
 });
 
-describe('validatePin — the email is only optional for billing', () => {
+describe('validatePin — the email is only optional for kira', () => {
   it('refuses a studio request that sent no email', async () => {
     const { service } = await buildService([await operator()]);
 
@@ -226,10 +226,10 @@ describe('validatePin — the lockout is not weakened by resolving', () => {
     const { service } = await buildService([await operator()]);
 
     for (let i = 0; i < PIN_MAX_ATTEMPTS; i += 1) {
-      await failureOf(service.validatePin(undefined, '999999', BILLING));
+      await failureOf(service.validatePin(undefined, '999999', KIRA));
     }
 
-    const { status, body } = await failureOf(service.validatePin(undefined, PIN, BILLING));
+    const { status, body } = await failureOf(service.validatePin(undefined, PIN, KIRA));
     expect(status).toBe(429);
     expect(body).toMatchObject({ message: PIN_LOCKED });
   });
@@ -246,11 +246,11 @@ describe('validatePin — the lockout is not weakened by resolving', () => {
 
     // Five refusals on the "two operators" path...
     for (let i = 0; i < PIN_MAX_ATTEMPTS; i += 1) {
-      await failureOf(service.validatePin(undefined, PIN, BILLING));
+      await failureOf(service.validatePin(undefined, PIN, KIRA));
     }
 
     // ...leave the named account's own budget untouched.
-    const { status, body } = await failureOf(service.validatePin(OPERATOR, '999999', BILLING));
+    const { status, body } = await failureOf(service.validatePin(OPERATOR, '999999', KIRA));
     expect(status).toBe(401);
     expect(body).toMatchObject({ attemptsRemaining: PIN_MAX_ATTEMPTS - 1 });
   });
@@ -259,10 +259,10 @@ describe('validatePin — the lockout is not weakened by resolving', () => {
     const { service } = await buildService([]);
 
     for (let i = 0; i < PIN_MAX_ATTEMPTS; i += 1) {
-      await failureOf(service.validatePin(undefined, PIN, BILLING));
+      await failureOf(service.validatePin(undefined, PIN, KIRA));
     }
 
-    const { status } = await failureOf(service.validatePin(undefined, PIN, BILLING));
+    const { status } = await failureOf(service.validatePin(undefined, PIN, KIRA));
     expect(status).toBe(429);
   });
 });

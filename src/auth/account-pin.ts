@@ -24,7 +24,7 @@ async function userByEmail(prisma: PrismaService, email: string) {
  *
  * Does not clear a lockout. The lockout is per typed email and lives in the
  * running service's memory, out of a script's reach: it ends by itself after
- * fifteen minutes, on a restart, or when a staff account signs in to billing
+ * fifteen minutes, on a restart, or when a staff account signs in to kira
  * with its password.
  */
 export async function setAccountPin(

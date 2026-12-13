@@ -5,7 +5,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { REFRESH_COOKIE_NAME } from '../src/auth/session-cookie';
 import { hashPassword } from '../src/auth/password';
 import { createTestApp } from './create-test-app';
-import { BILLING_ORIGIN, STUDIO_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN, STUDIO_ORIGIN } from './test-keys';
 
 const USER_ID = 'a3f1c2d4-0000-4000-8000-000000000001';
 const PASSWORD = 's3cret-password';
@@ -52,7 +52,7 @@ function refreshCookie(res: request.Response): string | undefined {
 async function signIn(): Promise<{ accessToken: string; cookie: string }> {
   const res = await request(app.getHttpServer())
     .post('/api/auth/pin')
-    .set('Origin', BILLING_ORIGIN)
+    .set('Origin', KIRA_ORIGIN)
     .send({ email: 'admin@example.com', pin: PIN })
     .expect(200);
   return { accessToken: res.body.accessToken, cookie: refreshCookie(res) as string };
@@ -65,7 +65,7 @@ describe('POST /api/auth/pin — the session it returns', () => {
   it('returns an access token and the user', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/auth/pin')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .send({ email: 'admin@example.com', pin: PIN })
       .expect(200);
 
@@ -78,7 +78,7 @@ describe('POST /api/auth/pin — the session it returns', () => {
     // has to attach it, and cannot read the token that mints more.
     const res = await request(app.getHttpServer())
       .post('/api/auth/pin')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .send({ email: 'admin@example.com', pin: PIN })
       .expect(200);
 
@@ -91,7 +91,7 @@ describe('POST /api/auth/pin — the session it returns', () => {
 
 describe('POST /api/auth/login', () => {
   it('is closed at every portal, and names the door that works', async () => {
-    for (const origin of [BILLING_ORIGIN, STUDIO_ORIGIN]) {
+    for (const origin of [KIRA_ORIGIN, STUDIO_ORIGIN]) {
       const res = await request(app.getHttpServer())
         .post('/api/auth/login')
         .set('Origin', origin)
@@ -110,7 +110,7 @@ describe('GET /api/me', () => {
 
     const res = await request(app.getHttpServer())
       .get('/api/me')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Authorization', `Bearer ${accessToken}`)
       .expect(200);
 
@@ -118,7 +118,7 @@ describe('GET /api/me', () => {
   });
 
   it('is 401 with no credential', async () => {
-    await request(app.getHttpServer()).get('/api/me').set('Origin', BILLING_ORIGIN).expect(401);
+    await request(app.getHttpServer()).get('/api/me').set('Origin', KIRA_ORIGIN).expect(401);
   });
 
   it('is 401 when only the refresh cookie is presented', async () => {
@@ -126,7 +126,7 @@ describe('GET /api/me', () => {
     // would carry implicit credentials again and CSRF would be back.
     const { cookie } = await signIn();
 
-    await request(app.getHttpServer()).get('/api/me').set('Origin', BILLING_ORIGIN).set('Cookie', cookie).expect(401);
+    await request(app.getHttpServer()).get('/api/me').set('Origin', KIRA_ORIGIN).set('Cookie', cookie).expect(401);
   });
 });
 
@@ -136,7 +136,7 @@ describe('POST /api/auth/refresh', () => {
 
     const res = await request(app.getHttpServer())
       .post('/api/auth/refresh')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .set('Cookie', cookie)
       .expect(200);
@@ -145,7 +145,7 @@ describe('POST /api/auth/refresh', () => {
 
     await request(app.getHttpServer())
       .get('/api/me')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Authorization', `Bearer ${res.body.accessToken}`)
       .expect(200);
   });
@@ -153,7 +153,7 @@ describe('POST /api/auth/refresh', () => {
   it('is 401 without the cookie', async () => {
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .expect(401);
   });
@@ -163,7 +163,7 @@ describe('POST /api/auth/refresh', () => {
 
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .set('Cookie', `${REFRESH_COOKIE_NAME}=${accessToken}`)
       .expect(401);
@@ -174,7 +174,7 @@ describe('POST /api/auth/logout', () => {
   it('returns 204 and expires the cookie', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .expect(204);
 
@@ -187,7 +187,7 @@ describe('POST /api/auth/logout', () => {
   it('works without a valid session, so an expired tab can still sign out', async () => {
     await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .expect(204);
   });
@@ -200,14 +200,14 @@ describe('POST /api/auth/logout', () => {
 
     const out = await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .set('Cookie', cookie)
       .expect(204);
 
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .set('Cookie', refreshCookie(out) as string)
       .expect(401);

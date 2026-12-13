@@ -50,7 +50,7 @@ export class AuthController {
 
   /**
    * Retired. Both portals sign in with a PIN: studio with email and PIN
-   * (FA-24), billing with a PIN alone (FA-25). There is no portal left that a
+   * (FA-24), kira with a PIN alone (FA-25). There is no portal left that a
    * password opens, so there is nothing for this route to verify.
    *
    * Kept, rather than deleted, and answering 403 with the same message studio
@@ -72,9 +72,9 @@ export class AuthController {
 
   /**
    * Email and six-digit PIN (POST /auth/pin, FA-24). The only way into studio;
-   * billing accepts it beside the password.
+   * kira accepts it beside the password.
    *
-   * From billing the email may be omitted entirely (FA-25) — that portal is
+   * From kira the email may be omitted entirely (FA-25) — that portal is
    * staff-only and single-operator, so the service resolves whose PIN it is
    * rather than making the operator type an address before six digits. Studio
    * must send one. The DTO cannot tell the two apart, because validation runs

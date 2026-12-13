@@ -51,7 +51,7 @@ export async function fakePrisma() {
   );
 
   /**
-   * Billing's PIN-only sign-in resolves its one operator with this (FA-25).
+   * Kira's PIN-only sign-in resolves its one operator with this (FA-25).
    *
    * The `where` is honoured rather than ignored, because the filter IS the
    * behaviour under test: staff only, not disabled, holding a PIN. A fake that

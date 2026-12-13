@@ -5,7 +5,7 @@ import { REFRESH_COOKIE_NAME } from '../src/auth/session-cookie';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import { EMAIL, PIN, USER_ID, fakePrisma } from './fake-prisma';
-import { BILLING_ORIGIN, STUDIO_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN, STUDIO_ORIGIN } from './test-keys';
 
 /**
  * The login log through the HTTP surface. The fake table applies the
@@ -43,31 +43,31 @@ const portalEntries = () => events.filter((e) => e.kind === 'portal_entry').map(
 
 describe('portal_entry: once per session per portal', () => {
   it('a sign-in records the portal it came from', async () => {
-    await signIn(BILLING_ORIGIN);
+    await signIn(KIRA_ORIGIN);
     expect(events.map((e) => e.kind)).toEqual(['login_success', 'portal_entry']);
-    expect(portalEntries()).toEqual(['billing']);
+    expect(portalEntries()).toEqual(['kira']);
   });
 
   it('repeated refreshes from the same portal add nothing', async () => {
-    const cookie = await signIn(BILLING_ORIGIN);
+    const cookie = await signIn(KIRA_ORIGIN);
     for (let i = 0; i < 5; i += 1) {
-      await refresh(BILLING_ORIGIN, cookie);
+      await refresh(KIRA_ORIGIN, cookie);
     }
-    expect(portalEntries()).toEqual(['billing']);
+    expect(portalEntries()).toEqual(['kira']);
   });
 
   it('the first refresh from the other portal adds exactly one more', async () => {
-    const cookie = await signIn(BILLING_ORIGIN);
+    const cookie = await signIn(KIRA_ORIGIN);
     await refresh(STUDIO_ORIGIN, cookie);
     await refresh(STUDIO_ORIGIN, cookie);
-    await refresh(BILLING_ORIGIN, cookie);
+    await refresh(KIRA_ORIGIN, cookie);
 
-    expect(portalEntries()).toEqual(['billing', 'studio']);
+    expect(portalEntries()).toEqual(['kira', 'studio']);
   });
 
   it('a second sign-in is a new session with its own entries', async () => {
-    await signIn(BILLING_ORIGIN);
-    await signIn(BILLING_ORIGIN);
+    await signIn(KIRA_ORIGIN);
+    await signIn(KIRA_ORIGIN);
     const sids = new Set(events.filter((e) => e.kind === 'portal_entry').map((e) => e.sid));
     expect(sids.size).toBe(2);
   });
@@ -75,13 +75,13 @@ describe('portal_entry: once per session per portal', () => {
 
 describe('the rows themselves', () => {
   it('carry the account, sid, portal and user agent, and tie login, entries and logout together', async () => {
-    const cookie = await signIn(BILLING_ORIGIN);
+    const cookie = await signIn(KIRA_ORIGIN);
     await refresh(STUDIO_ORIGIN, cookie);
     await request(server()).post('/api/auth/logout').set('Origin', STUDIO_ORIGIN).set('Cookie', cookie).send({}).expect(204);
 
     expect(events.map((e) => [e.kind, e.portal])).toEqual([
-      ['login_success', 'billing'],
-      ['portal_entry', 'billing'],
+      ['login_success', 'kira'],
+      ['portal_entry', 'kira'],
       ['portal_entry', 'studio'],
       ['logout', 'studio'],
     ]);
@@ -92,10 +92,10 @@ describe('the rows themselves', () => {
   });
 
   it('a failed sign-in for an unknown email stores no account and no email', async () => {
-    await request(server()).post('/api/auth/pin').set('Origin', BILLING_ORIGIN).send({ email: 'typed-a-pin@example.com', pin: '000000' }).expect(401);
+    await request(server()).post('/api/auth/pin').set('Origin', KIRA_ORIGIN).send({ email: 'typed-a-pin@example.com', pin: '000000' }).expect(401);
 
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ kind: 'key_failed', accountId: null, method: 'pin', portal: 'billing' });
+    expect(events[0]).toMatchObject({ kind: 'key_failed', accountId: null, method: 'pin', portal: 'kira' });
     expect(JSON.stringify(events)).not.toContain('typed-a-pin');
   });
 

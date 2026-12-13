@@ -5,13 +5,13 @@ import { REFRESH_COOKIE_NAME } from '../src/auth/session-cookie';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import {CLIENT_EMAIL, CLIENT_ID, CLIENT_USER_ID, EMAIL, PIN, USER_ID, fakePrisma} from './fake-prisma';
-import { BILLING_ORIGIN, STUDIO_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN, STUDIO_ORIGIN } from './test-keys';
 
 /**
- * Staff and client logins (account-types spec): billing is staff-only, studio
+ * Staff and client logins (account-types spec): kira is staff-only, studio
  * takes both, and the rule holds at every door — sign-in, refresh across
  * portals, and a login disabled mid-session. Studio signs in with email + PIN
- * only (FA-24); billing takes the password or the PIN.
+ * only (FA-24); kira takes the password or the PIN.
  */
 
 let app: INestApplication;
@@ -44,8 +44,8 @@ const refresh = (origin: string, cookie: string) =>
   request(server()).post('/api/auth/refresh').set('Origin', origin).set('Cookie', cookie).send({});
 
 describe('who may sign in where', () => {
-  it('staff signs in to billing and to studio', async () => {
-    await pinLogin(BILLING_ORIGIN, EMAIL).expect(200);
+  it('staff signs in to kira and to studio', async () => {
+    await pinLogin(KIRA_ORIGIN, EMAIL).expect(200);
     await pinLogin(STUDIO_ORIGIN, EMAIL).expect(200);
   });
 
@@ -57,7 +57,7 @@ describe('who may sign in where', () => {
   });
 
   it('a staff token says staff and carries no client', async () => {
-    const res = await pinLogin(BILLING_ORIGIN, EMAIL).expect(200);
+    const res = await pinLogin(KIRA_ORIGIN, EMAIL).expect(200);
 
     expect(res.body.user).toEqual({ id: USER_ID, email: EMAIL, accountType: 'staff' });
     const payload = payloadOf(res.body.accessToken);
@@ -69,39 +69,39 @@ describe('who may sign in where', () => {
   // password door closed it became the PIN case below, word for word, so only
   // the one below remains.
 
-  it('a client with the wrong PIN at billing gets the ordinary 401, not the 403', async () => {
+  it('a client with the wrong PIN at kira gets the ordinary 401, not the 403', async () => {
     // The portal check runs only after the PIN: otherwise the 403 would tell
     // anyone that this email is a client account.
-    const res = await pinLogin(BILLING_ORIGIN, CLIENT_EMAIL, '000000').expect(401);
+    const res = await pinLogin(KIRA_ORIGIN, CLIENT_EMAIL, '000000').expect(401);
     expect(res.body.message).toBe('Invalid email or PIN');
   });
 
-  it('a client with the right PIN at billing is refused the same way, with portal_denied', async () => {
-    const res = await pinLogin(BILLING_ORIGIN, CLIENT_EMAIL).expect(403);
+  it('a client with the right PIN at kira is refused the same way, with portal_denied', async () => {
+    const res = await pinLogin(KIRA_ORIGIN, CLIENT_EMAIL).expect(403);
 
     expect(res.body.message).toBe('This account cannot sign in to this portal');
     expect(cookieOf(res)).toBe('');
     expect(fake.events).toEqual([
-      expect.objectContaining({ kind: 'portal_denied', accountId: CLIENT_USER_ID, portal: 'billing', method: 'pin' }),
+      expect.objectContaining({ kind: 'portal_denied', accountId: CLIENT_USER_ID, portal: 'kira', method: 'pin' }),
     ]);
   });
 });
 
-describe('single sign-on does not leak billing to a client', () => {
-  it('a client signed in at studio cannot refresh into a billing token', async () => {
+describe('single sign-on does not leak kira to a client', () => {
+  it('a client signed in at studio cannot refresh into a kira token', async () => {
     const cookie = cookieOf(await pinLogin(STUDIO_ORIGIN, CLIENT_EMAIL).expect(200));
 
-    const denied = await refresh(BILLING_ORIGIN, cookie).expect(403);
+    const denied = await refresh(KIRA_ORIGIN, cookie).expect(403);
     expect(denied.body).not.toHaveProperty('accessToken');
     expect(fake.events.filter((e) => e.kind === 'portal_entry').map((e) => e.portal)).toEqual(['studio']);
-    expect(fake.events.at(-1)).toMatchObject({ kind: 'portal_denied', portal: 'billing', sid: expect.any(String) });
+    expect(fake.events.at(-1)).toMatchObject({ kind: 'portal_denied', portal: 'kira', sid: expect.any(String) });
 
     // ...and the session is not harmed at studio.
     await refresh(STUDIO_ORIGIN, cookie).expect(200);
   });
 
-  it('staff signed in at billing still refreshes into studio', async () => {
-    const cookie = cookieOf(await pinLogin(BILLING_ORIGIN, EMAIL).expect(200));
+  it('staff signed in at kira still refreshes into studio', async () => {
+    const cookie = cookieOf(await pinLogin(KIRA_ORIGIN, EMAIL).expect(200));
     const res = await refresh(STUDIO_ORIGIN, cookie).expect(200);
     expect(payloadOf(res.body.accessToken)).toMatchObject({ aud: 'studio', account_type: 'staff' });
   });

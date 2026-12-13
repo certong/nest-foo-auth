@@ -5,7 +5,7 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import { EMAIL, PIN, fakePrisma } from './fake-prisma';
-import { BILLING_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN } from './test-keys';
 
 /**
  * TRUST_PROXY, through the app configureApp wires — the one setting whose being
@@ -60,7 +60,7 @@ afterEach(async () => {
 });
 
 const signIn = (forwardedFor?: string) => {
-  const req = request(app.getHttpServer()).post('/api/auth/pin').set('Origin', BILLING_ORIGIN);
+  const req = request(app.getHttpServer()).post('/api/auth/pin').set('Origin', KIRA_ORIGIN);
   if (forwardedFor !== undefined) {
     req.set('X-Forwarded-For', forwardedFor);
   }

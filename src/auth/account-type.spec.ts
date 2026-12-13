@@ -3,9 +3,9 @@ import { PORTAL_ACCESS, PORTAL_DENIED, canEnter, isAccountType, portalDenied } f
 
 describe('PORTAL_ACCESS', () => {
   it.each([
-    ['staff', 'billing', true],
+    ['staff', 'kira', true],
     ['staff', 'studio', true],
-    ['client', 'billing', false],
+    ['client', 'kira', false],
     ['client', 'studio', true],
   ] as const)('%s at %s: %s', (type, portal, allowed) => {
     expect(canEnter(type, portal)).toBe(allowed);

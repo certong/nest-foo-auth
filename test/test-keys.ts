@@ -2,9 +2,9 @@ import { JWK } from 'jose';
 import { TokenKeys, generateSigningJwk, loadTokenKeys } from '../src/auth/token-keys';
 
 export const TEST_ISSUER = 'https://auth.test.local';
-export const BILLING_ORIGIN = 'https://billing.test.local';
+export const KIRA_ORIGIN = 'https://kira.test.local';
 export const STUDIO_ORIGIN = 'https://studio.test.local';
-export const TEST_PORTAL_ORIGINS = `${BILLING_ORIGIN}=billing,${STUDIO_ORIGIN}=studio`;
+export const TEST_PORTAL_ORIGINS = `${KIRA_ORIGIN}=kira,${STUDIO_ORIGIN}=studio`;
 
 export interface TestKeyMaterial {
   privateJwk: JWK;
