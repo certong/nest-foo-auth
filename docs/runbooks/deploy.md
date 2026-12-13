@@ -19,7 +19,7 @@ record" at the bottom. Record any later redeploy there as it is done.
 |---|---|---|---|
 | `APP_ENV` | `dev` | `uat` | `prod` |
 | `AUTH_ISSUER` | `https://api-auth-development.foocertong.com` | `https://api-auth-uat.foocertong.com` | `https://api-auth.foocertong.com` |
-| `AUTH_PORTAL_ORIGINS` | `https://billing-development.foocertong.com=billing` | `https://billing-uat.foocertong.com=billing` | `https://billing.foocertong.com=billing` |
+| `AUTH_PORTAL_ORIGINS` | `https://billing-development.foocertong.com=kira` | `https://billing-uat.foocertong.com=kira` | `https://billing.foocertong.com=kira` |
 | `AUTH_SIGNING_JWK` | its own key | its own key | its own key |
 | `DATABASE_URL` | Neon dev, **pooler** host, `…&schema=auth` | Neon UAT, the same | Neon production, the same |
 

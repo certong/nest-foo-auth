@@ -21,7 +21,7 @@ const BEARER_PREFIX = 'Bearer ';
  * for a cross-site request to attach implicitly.
  *
  * The token's audience must be the portal this request came from (PortalGuard
- * runs first and sets it) — the same rule billing and studio enforce, so a
+ * runs first and sets it) — the same rule kira and studio enforce, so a
  * token one portal received is not a credential here on the other's behalf.
  *
  * Billing's DISABLE_AUTH escape hatch is deliberately absent: an issuer with an

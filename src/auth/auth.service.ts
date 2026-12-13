@@ -78,8 +78,8 @@ export class AuthService {
    * Email and six-digit PIN (POST /auth/pin, FA-24). Each account holds its own
    * PIN (auth.account_pin), created by `npm run key:set`.
    *
-   * The email is optional from billing (FA-25): that portal is staff-only and
-   * single-operator, so `billingOperatorEmail` resolves whose PIN it must be
+   * The email is optional from kira (FA-25): that portal is staff-only and
+   * single-operator, so `kiraOperatorEmail` resolves whose PIN it must be
    * and everything below is unchanged. Studio must still send one — a PIN there
    * names nobody. The resolution happens BEFORE the lockout is taken, so the
    * attempt is still counted against an account rather than against a portal,
@@ -94,7 +94,7 @@ export class AuthService {
    * to a script in minutes, five tries per fifteen minutes does not.
    */
   async validatePin(email: string | undefined, pin: string, meta: RequestMeta): Promise<SessionClaims> {
-    const resolved = email ?? (await this.billingOperatorEmail(meta));
+    const resolved = email ?? (await this.kiraOperatorEmail(meta));
     const attempt = this.pinLockout.take(resolved);
     if (attempt.locked) {
       // Before the PIN is verified, so a locked caller cannot buy their way back
@@ -138,9 +138,9 @@ export class AuthService {
   }
 
   /**
-   * Whose PIN a billing request without an email is offering (FA-25).
+   * whose PIN a kira request without an email is offering (FA-25).
    *
-   * Billing is staff-only and single-operator, so there is one account its PIN
+   * Kira is staff-only and single-operator, so there is one account its PIN
    * could belong to and the portal does not need to ask its operator to type an
    * address before six digits. Studio is not: several people hold accounts
    * there, a PIN alone names none of them, and a request from that portal with
@@ -152,13 +152,13 @@ export class AuthService {
    *
    * Zero matches, or more than one, is refused exactly as a wrong PIN is —
    * same 401, same shape — so this never becomes a way to ask how many staff
-   * accounts exist. More than one is the case worth knowing about: billing's
+   * accounts exist. More than one is the case worth knowing about: kira's
    * single-operator assumption has stopped holding and this door should be
    * reconsidered rather than silently picking a human. The lockout is not
    * touched on that path; nothing was typed wrongly.
    */
-  private async billingOperatorEmail(meta: RequestMeta): Promise<string> {
-    if (meta.portal === 'billing') {
+  private async kiraOperatorEmail(meta: RequestMeta): Promise<string> {
+    if (meta.portal === 'kira') {
       const operators = await this.prisma.account.findMany({
         where: { accountType: 'staff', disabledAt: null, pin: { isNot: null } },
         select: { email: true },
@@ -171,7 +171,7 @@ export class AuthService {
       }
     }
 
-    // Nothing to verify against: studio sent no email, or billing has no single
+    // Nothing to verify against: studio sent no email, or kira has no single
     // operator to attribute the PIN to. Both answer exactly as a wrong PIN
     // does, down to `attemptsRemaining` — `pinRejected` requires that field so
     // every rejection has one shape, and a body that lacked it here would make
@@ -270,8 +270,8 @@ export class AuthService {
    *
    * Then the portal rule. This is the check that matters most: there is one
    * refresh cookie for every portal, so a client who signed in at studio
-   * reaches here from the billing origin the moment the billing frontend tries
-   * to refresh — and must get no billing token.
+   * reaches here from the kira origin the moment the kira frontend tries
+   * to refresh — and must get no kira token.
    *
    * The portal_entry insert runs on every refresh and is a no-op after the first
    * per (sid, portal) — that is the partial unique index's job. Because the

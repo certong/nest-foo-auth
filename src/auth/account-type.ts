@@ -21,11 +21,11 @@ export function isAccountType(value: unknown): value is AccountType {
  *
  * Checked at sign-in, at PIN sign-in and — the check that matters — at refresh.
  * There is one refresh cookie for every portal, so without the refresh check a
- * client who signed in at studio could have the billing frontend refresh into
- * a billing token.
+ * client who signed in at studio could have the kira frontend refresh into
+ * a kira token.
  */
 export const PORTAL_ACCESS: Record<AccountType, readonly Portal[]> = {
-  staff: ['billing', 'studio'],
+  staff: ['kira', 'studio'],
   client: ['studio'],
 };
 

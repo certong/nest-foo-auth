@@ -13,15 +13,15 @@ describe('AuthEventService.record', () => {
     const { service, createMany } = buildService();
 
     await service.record([
-      { kind: 'login_success', portal: 'billing', accountId: 'acc', method: 'password', sid: 'sid' },
-      { kind: 'portal_entry', portal: 'billing', accountId: 'acc', sid: 'sid' },
+      { kind: 'login_success', portal: 'kira', accountId: 'acc', method: 'password', sid: 'sid' },
+      { kind: 'portal_entry', portal: 'kira', accountId: 'acc', sid: 'sid' },
     ]);
 
     expect(createMany).toHaveBeenCalledTimes(1);
     expect(createMany.mock.calls[0][0].skipDuplicates).toBe(true);
     expect(createMany.mock.calls[0][0].data).toEqual([
-      { kind: 'login_success', portal: 'billing', accountId: 'acc', method: 'password', sid: 'sid', ip: null, userAgent: null },
-      { kind: 'portal_entry', portal: 'billing', accountId: 'acc', method: null, sid: 'sid', ip: null, userAgent: null },
+      { kind: 'login_success', portal: 'kira', accountId: 'acc', method: 'password', sid: 'sid', ip: null, userAgent: null },
+      { kind: 'portal_entry', portal: 'kira', accountId: 'acc', method: null, sid: 'sid', ip: null, userAgent: null },
     ]);
   });
 
@@ -33,7 +33,7 @@ describe('AuthEventService.record', () => {
 
   it.each(['203.0.113.7', '::1', '::ffff:203.0.113.7', '2001:db8::1'])('keeps a valid IP %s', async (ip) => {
     const { service, createMany } = buildService();
-    await service.record([{ kind: 'login_failed', portal: 'billing', ip }]);
+    await service.record([{ kind: 'login_failed', portal: 'kira', ip }]);
     expect(createMany.mock.calls[0][0].data[0].ip).toBe(ip);
   });
 
@@ -41,19 +41,19 @@ describe('AuthEventService.record', () => {
     'drops an IP inet would refuse (%o) instead of losing the event',
     async (ip) => {
       const { service, createMany } = buildService();
-      await service.record([{ kind: 'login_failed', portal: 'billing', ip }]);
+      await service.record([{ kind: 'login_failed', portal: 'kira', ip }]);
       expect(createMany.mock.calls[0][0].data[0].ip).toBeNull();
     },
   );
 
   it('cuts a long user agent to the column width', async () => {
     const { service, createMany } = buildService();
-    await service.record([{ kind: 'login_failed', portal: 'billing', userAgent: 'x'.repeat(2000) }]);
+    await service.record([{ kind: 'login_failed', portal: 'kira', userAgent: 'x'.repeat(2000) }]);
     expect(createMany.mock.calls[0][0].data[0].userAgent).toHaveLength(USER_AGENT_MAX_LENGTH);
   });
 
   it('swallows a failed insert, so the log can never change a sign-in answer', async () => {
     const { service } = buildService(vi.fn().mockRejectedValue(new Error('connection reset')));
-    await expect(service.record([{ kind: 'login_failed', portal: 'billing' }])).resolves.toBeUndefined();
+    await expect(service.record([{ kind: 'login_failed', portal: 'kira' }])).resolves.toBeUndefined();
   });
 });

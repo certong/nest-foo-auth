@@ -20,9 +20,9 @@ beforeAll(async () => {
   OTHER_KEYS = await testKeys('some-other-key');
 });
 
-/** Every existing guarantee, stated against a billing access token. */
-const signSession = (keys = KEYS) => signAccessToken(CLAIMS, 'billing', keys);
-const verifySession = (token: string) => verifyToken(token, KEYS, 'access', 'billing');
+/** Every existing guarantee, stated against a kira access token. */
+const signSession = (keys = KEYS) => signAccessToken(CLAIMS, 'kira', keys);
+const verifySession = (token: string) => verifyToken(token, KEYS, 'access', 'kira');
 
 /** A hand-built token, so a case can vary exactly one thing. */
 function craft(payload: Record<string, unknown>, keys = KEYS) {
@@ -30,7 +30,7 @@ function craft(payload: Record<string, unknown>, keys = KEYS) {
     .setProtectedHeader({ alg: 'ES256', kid: keys.kid })
     .setSubject(CLAIMS.id)
     .setIssuer(TEST_ISSUER)
-    .setAudience('billing')
+    .setAudience('kira')
     .setIssuedAt();
 }
 
@@ -78,7 +78,7 @@ describe('access token', () => {
         typ: 'access',
         account_type: 'staff',
         iss: TEST_ISSUER,
-        aud: 'billing',
+        aud: 'kira',
         exp: Math.floor(Date.now() / 1000) + 3600,
       }),
     ).toString('base64url');
@@ -110,7 +110,7 @@ describe('access token', () => {
       .setProtectedHeader({ alg: 'HS256', kid: KEYS.kid })
       .setSubject(CLAIMS.id)
       .setIssuer(TEST_ISSUER)
-      .setAudience('billing')
+      .setAudience('kira')
       .setExpirationTime('15m')
       .sign(hmacKey);
     expect(await verifySession(confused)).toBeNull();
@@ -130,7 +130,7 @@ describe('access token', () => {
     const subjectless = await new SignJWT({ email: CLAIMS.email, sid: CLAIMS.sid, typ: 'access' })
       .setProtectedHeader({ alg: 'ES256', kid: KEYS.kid })
       .setIssuer(TEST_ISSUER)
-      .setAudience('billing')
+      .setAudience('kira')
       .setExpirationTime('15m')
       .sign(KEYS.privateKey);
     expect(await verifySession(subjectless)).toBeNull();
@@ -153,14 +153,14 @@ describe('audiences', () => {
     expect(await verifyToken(studio, KEYS, 'access', 'studio')).toEqual(CLAIMS);
   });
 
-  it('refuses a studio token where a billing token is expected, and the reverse', async () => {
+  it('refuses a studio token where a kira token is expected, and the reverse', async () => {
     // The point of per-portal audiences: a token one portal received is not a
     // credential at the other.
     const studio = await signAccessToken(CLAIMS, 'studio', KEYS);
-    const billing = await signAccessToken(CLAIMS, 'billing', KEYS);
+    const kira = await signAccessToken(CLAIMS, 'kira', KEYS);
 
-    expect(await verifyToken(studio, KEYS, 'access', 'billing')).toBeNull();
-    expect(await verifyToken(billing, KEYS, 'access', 'studio')).toBeNull();
+    expect(await verifyToken(studio, KEYS, 'access', 'kira')).toBeNull();
+    expect(await verifyToken(kira, KEYS, 'access', 'studio')).toBeNull();
   });
 
   it('addresses the refresh token to this service, so no portal can accept it', async () => {
@@ -168,7 +168,7 @@ describe('audiences', () => {
     const payload = JSON.parse(Buffer.from(refresh.split('.')[1]!, 'base64url').toString());
 
     expect(payload.aud).toBe(TEST_ISSUER);
-    expect(await verifyToken(refresh, KEYS, 'access', 'billing')).toBeNull();
+    expect(await verifyToken(refresh, KEYS, 'access', 'kira')).toBeNull();
     expect(await verifyToken(refresh, KEYS, 'access', 'studio')).toBeNull();
   });
 });
@@ -177,7 +177,7 @@ describe('token types are not interchangeable', () => {
   it('refuses a refresh token where an access token is expected', async () => {
     const refresh = await signRefreshToken(CLAIMS, KEYS);
 
-    expect(await verifyToken(refresh, KEYS, 'access', 'billing')).toBeNull();
+    expect(await verifyToken(refresh, KEYS, 'access', 'kira')).toBeNull();
     expect(await verifyToken(refresh, KEYS, 'refresh')).toEqual(CLAIMS);
   });
 
@@ -185,7 +185,7 @@ describe('token types are not interchangeable', () => {
     const access = await signSession();
 
     expect(await verifyToken(access, KEYS, 'refresh')).toBeNull();
-    expect(await verifyToken(access, KEYS, 'access', 'billing')).toEqual(CLAIMS);
+    expect(await verifyToken(access, KEYS, 'access', 'kira')).toEqual(CLAIMS);
   });
 
   it('refuses a refresh-typed token addressed to a portal', async () => {
@@ -196,7 +196,7 @@ describe('token types are not interchangeable', () => {
 
   it('refuses a token carrying no type at all', async () => {
     const untyped = await craft({ typ: undefined }).setExpirationTime('15m').sign(KEYS.privateKey);
-    expect(await verifyToken(untyped, KEYS, 'access', 'billing')).toBeNull();
+    expect(await verifyToken(untyped, KEYS, 'access', 'kira')).toBeNull();
   });
 });
 
@@ -231,7 +231,7 @@ describe('account type claims', () => {
   const payloadOf = (token: string) => JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString());
 
   it('carries account_type and no client_id for staff', async () => {
-    const payload = payloadOf(await signAccessToken(CLAIMS, 'billing', KEYS));
+    const payload = payloadOf(await signAccessToken(CLAIMS, 'kira', KEYS));
     expect(payload.account_type).toBe('staff');
     expect(payload).not.toHaveProperty('client_id');
   });

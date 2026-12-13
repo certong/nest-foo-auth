@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
-import { BILLING_ORIGIN } from './test-keys';
+import { KIRA_ORIGIN } from './test-keys';
 
 let app: INestApplication;
 let port: number;
@@ -16,7 +16,7 @@ function rawRequest(method: string, path: string, contentType: string): Promise<
   return new Promise((resolve, reject) => {
     const socket = connect(port, '127.0.0.1', () => {
       socket.write(
-        `${method} ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: ${BILLING_ORIGIN}\r\nContent-Type: ${contentType}\r\nConnection: close\r\n\r\n`,
+        `${method} ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: ${KIRA_ORIGIN}\r\nContent-Type: ${contentType}\r\nConnection: close\r\n\r\n`,
       );
     });
     let response = '';
@@ -52,20 +52,20 @@ describe('JSON content type requirement', () => {
     // PortalGuard would refuse a foreign origin first.)
     await request(app.getHttpServer())
       .post('/api/auth/pin')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .type('form')
       .send('email=admin@example.com&pin=042719')
       .expect(415);
   });
 
   it('rejects a mutating request with no content type at all', async () => {
-    await request(app.getHttpServer()).post('/api/auth/logout').set('Origin', BILLING_ORIGIN).expect(415);
+    await request(app.getHttpServer()).post('/api/auth/logout').set('Origin', KIRA_ORIGIN).expect(415);
   });
 
   it('accepts a JSON POST', async () => {
     await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json')
       .expect(204);
   });
@@ -94,7 +94,7 @@ describe('JSON content type requirement', () => {
   it('accepts a content type carrying parameters', async () => {
     await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'application/json; charset=utf-8')
       .expect(204);
   });
@@ -102,7 +102,7 @@ describe('JSON content type requirement', () => {
   it('rejects a content type that merely contains the word json', async () => {
     await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Origin', BILLING_ORIGIN)
+      .set('Origin', KIRA_ORIGIN)
       .set('Content-Type', 'text/plain+json-ish')
       .expect(415);
   });

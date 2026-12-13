@@ -1,12 +1,12 @@
 # nest-foo-auth
 
 The one place sign-in happens for the foo platform. Issues ES256 tokens for the
-**billing** and **studio** portals, owns the `auth` schema of
+**kira** and **studio** portals, owns the `auth` schema of
 `foo_platform`, and publishes the public key the product backends verify
 with. Sign in at one portal and you are signed in at every portal your account
 may enter.
 
-Two account types: **staff** may enter billing and studio. A **client** belongs
+Two account types: **staff** may enter kira and studio. A **client** belongs
 to one billing client and may enter studio only, where it sees only that
 client's data ([spec](docs/superpowers/specs/2026-10-03-account-types-design.md)).
 
@@ -23,25 +23,25 @@ anything else is a 403. Except where noted, mutating requests must send
 | | | Returns |
 |---|---|---|
 | `POST /api/auth/login` | — | **Retired.** 403 `Use PIN sign-in for this portal` at every portal, with no body read and no account looked up. Kept, rather than removed, so a frontend built against the old contract is told what to use instead |
-| `POST /api/auth/pin` | `{ email, pin }` (six digits), same throttle; 5 wrong tries lock that email for 15 min (429 `retryAfter`). From **billing** the email may be omitted — see below | same as login; 403 for a client at billing |
-| `POST /api/auth/refresh` | refresh cookie | `{ accessToken }` for the requesting portal; 403 for a client at billing, 401 once disabled |
+| `POST /api/auth/pin` | `{ email, pin }` (six digits), same throttle; 5 wrong tries lock that email for 15 min (429 `retryAfter`). From **kira** the email may be omitted — see below | same as login; 403 for a client at kira |
+| `POST /api/auth/refresh` | refresh cookie | `{ accessToken }` for the requesting portal; 403 for a client at kira, 401 once disabled |
 | `POST /api/auth/logout` | — | 204, cookie cleared (signs out of every portal) |
 | `GET /api/me` | `Authorization: Bearer <access token for this portal>` | `{ id, email, accountType, clientId? }` |
 | `GET /.well-known/jwks.json` | no Origin needed | the public signing keys |
 | `GET /api/health` | no Origin needed | `{ status: 'ok' }` |
 
-### Billing signs in with a PIN alone (FA-25)
+### Kira signs in with a PIN alone (FA-25)
 
-`POST /api/auth/pin` accepts `{ pin }` with no `email` **from the billing
-origin only**. Billing is staff-only and single-operator, so a PIN there can
+`POST /api/auth/pin` accepts `{ pin }` with no `email` **from the kira
+origin only**. Kira is staff-only and single-operator, so a PIN there can
 belong to one account and the portal does not ask its operator to type an
 address before six digits. Studio is not single-operator: a PIN names nobody
 there, and the same request is refused.
 
 | portal | body | |
 |---|---|---|
-| billing | `{ pin }` | resolves the operator, then behaves exactly as `{ email, pin }` |
-| billing | `{ email, pin }` | unchanged |
+| kira | `{ pin }` | resolves the operator, then behaves exactly as `{ email, pin }` |
+| kira | `{ email, pin }` | unchanged |
 | studio | `{ pin }` | 401, in the same shape as a wrong PIN |
 | studio | `{ email, pin }` | unchanged |
 
@@ -63,7 +63,7 @@ Omitting the key is the only way to leave the email out. An empty string or a
 null is a malformed address, not an absent one, and is a 400.
 
 Access tokens last 15 minutes, the refresh cookie 12 hours. Claims: `iss`,
-`aud` (`billing` | `studio`), `sub`, `email`, `sid`, `typ`, `account_type`
+`aud` (`kira` | `studio`), `sub`, `email`, `sid`, `typ`, `account_type`
 (`staff` | `client`), and `client_id` for client logins. The contract the
 product backends verify against is spec section 8, and
 `test/contract.e2e-spec.ts` runs it.
@@ -86,7 +86,7 @@ development):
 | Where | Variable | Value |
 |---|---|---|
 | nest-foo-auth | `AUTH_ISSUER` | `https://api-auth.foocertong.com` |
-| nest-foo-auth | `AUTH_PORTAL_ORIGINS` | `https://billing.foocertong.com=billing` |
+| nest-foo-auth | `AUTH_PORTAL_ORIGINS` | `https://billing.foocertong.com=kira` |
 | nest-foo-billing | `AUTH_ISSUER` | the same string as above, character for character |
 | nest-foo-billing | `AUTH_JWKS_URL` | `https://api-auth.foocertong.com/.well-known/jwks.json` |
 | react-foo-billing | `VITE_AUTH_URL` | `https://api-auth.foocertong.com` |
@@ -110,7 +110,7 @@ With `APP_ENV=local`, which is what .env.example ships, every request is
 logged as one line:
 
 ```
-POST /api/auth/pin 200 92ms portal=billing user=-
+POST /api/auth/pin 200 92ms portal=kira user=-
   body keys: pin
 POST /api/auth/pin 401 89ms portal=studio user=-
   body keys: pin
@@ -194,14 +194,14 @@ it exists to prevent.
 | `npm run key:set` | set or replace one account's six-digit PIN (`USER_EMAIL`, `USER_PIN`); staff or client |
 | `npm run key:clear` | remove one account's PIN (`USER_EMAIL`) |
 
-A PIN is the only way in. Studio takes email + PIN; billing takes the PIN alone
+A PIN is the only way in. Studio takes email + PIN; kira takes the PIN alone
 (FA-25). Each account has its own PIN (`auth.account_pin`), so a new studio user
 needs `user:add` then `key:set`.
 
 The PIN lockout is per typed email and held in memory: it ends after 15 minutes
 or on a restart, and nothing else clears it. A password sign-in used to — that
 was the one override, and retiring the password took it away, so an operator who
-locks themselves out of billing waits. `key:set` does not clear it either.
+locks themselves out of kira waits. `key:set` does not clear it either.
 
 Accounts still carry a password hash and `seed:admin` still sets one; it opens
 nothing. Left in place so the column and the scripts do not have to be migrated
